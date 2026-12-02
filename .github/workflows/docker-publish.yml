@@ -30,6 +30,23 @@ jobs:
           repository: ${{ env.SOURCE_REPO }}
           ref: ${{ env.SOURCE_REF }}
 
+      - name: Parchear Dockerfile (python3, make, g++ para compilar bufferutil)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("Dockerfile")
+          s = p.read_text()
+          target = "RUN npm install --omit=dev"
+          assert target in s, "No se encontró la línea RUN npm install en el Dockerfile"
+          fix = (
+              "RUN (apk add --no-cache python3 make g++ || "
+              "(apt-get update && apt-get install -y --no-install-recommends python3 make g++ "
+              "&& rm -rf /var/lib/apt/lists/*))\n"
+          )
+          p.write_text(s.replace(target, fix + target, 1))
+          PY
+          cat Dockerfile
+
       - name: Set up QEMU (multi-arch)
         uses: docker/setup-qemu-action@v3
 
